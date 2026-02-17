@@ -1,1 +1,37 @@
-Welcome to the gp-family-finance-planner wiki!
+# GP Family Finance Planner
+
+A local-first, PWA-enabled family financial planning application built with Vue 3, TypeScript, and IndexedDB.
+
+## Quick Links
+
+- [[Architecture]] — System diagram, data flow, database schema, key patterns
+- [[Architectural Decision Records]] — Index of all ADRs
+
+## ADR Index
+
+| # | Decision | Status |
+|---|----------|--------|
+| [[ADR-001 Local First IndexedDB]] | Local-first architecture with IndexedDB | Accepted |
+| [[ADR-002 File System Sync]] | File-based sync via File System Access API | Accepted |
+| [[ADR-003 Encryption Web Crypto]] | AES-GCM encryption with Web Crypto API | Accepted |
+| [[ADR-004 Multi Currency Support]] | Multi-currency with on-demand conversion | Accepted |
+| [[ADR-005 Recurring Transactions]] | Recurring transactions as templates | Accepted |
+| [[ADR-006 Pinia Composition API]] | Pinia stores with Composition API | Accepted |
+| [[ADR-007 Testing Strategy]] | Two-tier testing (Vitest + Playwright) | Accepted |
+| [[ADR-008 Internationalization]] | Dynamic translation with MyMemory API | Accepted |
+
+## Tech Stack
+
+- **Framework**: Vue 3.5+ (Composition API)
+- **Build Tool**: Vite 6.0+
+- **Language**: TypeScript 5.6+
+- **State Management**: Pinia
+- **Styling**: Tailwind CSS 4.0
+- **Charts**: Chart.js / vue-chartjs
+- **Storage**: IndexedDB (via idb)
+- **Encryption**: Web Crypto API
+- **Testing**: Vitest (unit) + Playwright (E2E)
+
+---
+
+Last updated: 2026-02-17
