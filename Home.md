@@ -19,6 +19,8 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 | [[ADR-006 Pinia Composition API]] | Pinia stores with Composition API | Accepted |
 | [[ADR-007 Testing Strategy]] | Two-tier testing (Vitest + Playwright) | Accepted |
 | [[ADR-008 Internationalization]] | Dynamic translation with MyMemory API | Accepted |
+| [[ADR-009 Per Family Database Architecture]] | Per-family IndexedDB databases for multi-tenancy | Accepted |
+| [[ADR-010 AWS Cognito Authentication]] | Optional AWS Cognito auth with offline support | Accepted |
 
 ## Tech Stack
 
@@ -35,3 +37,4 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 ---
 
 Last updated: 2026-02-17
+

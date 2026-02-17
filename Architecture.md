@@ -2,37 +2,42 @@
 
 ## High-Level Architecture
 
-GP Family Finance Planner is a **local-first, single-page application** (SPA) built with Vue 3. All data is stored client-side in IndexedDB, with optional file-based sync for backup and multi-device use.
+GP Family Finance Planner is a **local-first, multi-tenant single-page application** (SPA) built with Vue 3. All data is stored client-side in IndexedDB with per-family database isolation, optional AWS Cognito authentication, and file-based sync for backup and multi-device use.
 
 ```
-┌──────────────────────────────────────────────────┐
-│                   Browser                        │
-│                                                  │
-│  ┌──────────┐   ┌──────────┐   ┌──────────────┐ │
-│  │ Vue 3    │──▶│ Pinia    │──▶│ IndexedDB    │ │
-│  │ Pages    │   │ Stores   │   │ Repositories │ │
-│  └──────────┘   └──────────┘   └──────────────┘ │
-│       │                             │            │
-│       ▼                             ▼            │
-│  ┌──────────┐              ┌──────────────────┐  │
-│  │ Vue      │              │ Sync Service     │  │
-│  │ Router   │              │ (File System     │  │
-│  └──────────┘              │  Access API)     │  │
-│                            └────────┬─────────┘  │
-│                                     │            │
-│                            ┌────────▼─────────┐  │
-│                            │ Encryption       │  │
-│                            │ (Web Crypto API) │  │
-│                            └──────────────────┘  │
-└──────────────────────────────────────────────────┘
-                      │
-          ┌───────────┼───────────┐
-          ▼           ▼           ▼
-    ┌──────────┐ ┌─────────┐ ┌──────────┐
-    │ Local    │ │ Exchange │ │ MyMemory │
-    │ .json    │ │ Rate API │ │ Translate│
-    │ File     │ │ (CDN)    │ │ API      │
-    └──────────┘ └─────────┘ └──────────┘
+┌───────────────────────────────────────────────────────────┐
+│                        Browser                            │
+│                                                           │
+│  ┌──────────┐   ┌──────────┐   ┌───────────────────────┐ │
+│  │ Vue 3    │──▶│ Pinia    │──▶│ IndexedDB             │ │
+│  │ Pages    │   │ Stores   │   │ ┌───────────────────┐  │ │
+│  └──────────┘   └──────────┘   │ │ Registry DB       │  │ │
+│       │              │         │ │ (families, auth,   │  │ │
+│       ▼              │         │ │  global settings)  │  │ │
+│  ┌──────────┐        │         │ ├───────────────────┤  │ │
+│  │ Vue      │        │         │ │ Per-Family DB(s)   │  │ │
+│  │ Router   │        │         │ │ (accounts, txns,   │  │ │
+│  └──────────┘        │         │ │  assets, goals...) │  │ │
+│                      │         │ └───────────────────┘  │ │
+│                      │         └───────────────────────┘ │
+│                      ▼                    │               │
+│              ┌──────────────┐    ┌────────▼─────────┐    │
+│              │ Auth Service │    │ Sync Service      │    │
+│              │ (Cognito SDK)│    │ (File System API) │    │
+│              └──────┬───────┘    └────────┬──────────┘   │
+│                     │                     │               │
+│                     │            ┌────────▼──────────┐   │
+│                     │            │ Encryption         │   │
+│                     │            │ (Web Crypto API)   │   │
+│                     │            └───────────────────┘   │
+└─────────────────────┼────────────────────┼───────────────┘
+                      │        ┌───────────┼───────────┐
+                      ▼        ▼           ▼           ▼
+               ┌──────────┐ ┌──────────┐ ┌─────────┐ ┌──────────┐
+               │ AWS      │ │ Local    │ │ Exchange │ │ MyMemory │
+               │ Cognito  │ │ .json    │ │ Rate API │ │ Translate│
+               │ (opt.)   │ │ File     │ │ (CDN)    │ │ API      │
+               └──────────┘ └──────────┘ └─────────┘ └──────────┘
 ```
 
 ## Data Flow
@@ -61,7 +66,9 @@ GP Family Finance Planner is a **local-first, single-page application** (SPA) bu
 
 ### Services (`src/services/`)
 
-- **indexeddb/**: Database initialization and entity-specific repositories (see [[ADR-001 Local First IndexedDB]])
+- **indexeddb/**: Database initialization, registry DB, and entity-specific repositories (see [[ADR-001 Local First IndexedDB]], [[ADR-009 Per Family Database Architecture]])
+- **auth/**: AWS Cognito SDK wrapper, token caching, offline session management (see [[ADR-010 AWS Cognito Authentication]])
+- **migration/**: Legacy single-DB to per-family DB migration (see [[ADR-009 Per Family Database Architecture]])
 - **sync/**: File System Access API integration, file handle persistence (see [[ADR-002 File System Sync]])
 - **crypto/**: AES-GCM encryption with PBKDF2 key derivation (see [[ADR-003 Encryption Web Crypto]])
 - **exchangeRate/**: Free currency API integration with fallback (see [[ADR-004 Multi Currency Support]])
@@ -81,7 +88,20 @@ GP Family Finance Planner is a **local-first, single-page application** (SPA) bu
 
 ## Database Schema
 
-**Database name:** `gp-family-finance` (version 3)
+The app uses a **multi-database architecture** (see [[ADR-009 Per Family Database Architecture]]):
+
+### Registry Database (`gp-finance-registry`)
+
+| Object Store        | Key         | Purpose                                    |
+| ------------------- | ----------- | ------------------------------------------ |
+| families            | id (UUID)   | Family entities (name, timestamps)         |
+| userFamilyMappings  | id (UUID)   | User-to-family links (email, role)         |
+| cachedSessions      | id (string) | Cached auth tokens for offline access      |
+| globalSettings      | id (string) | Device-level settings (theme, language)    |
+
+### Per-Family Databases (`gp-family-finance-{familyId}`)
+
+Each family has its own database with the same schema (version 3):
 
 | Object Store   | Key         | Indexes                            |
 | -------------- | ----------- | ---------------------------------- |
@@ -117,6 +137,22 @@ FamilyMember (0..1) ───▶ (N) Goal
 ```
 
 ## Key Patterns
+
+### Multi-Family Isolation
+
+- Each family gets a **separate IndexedDB database** (`gp-family-finance-{familyId}`)
+- A **registry database** (`gp-finance-registry`) stores families, user mappings, and device-level settings
+- `setActiveFamily(familyId)` in `database.ts` switches the active database
+- All repository code is unchanged — `getDatabase()` transparently returns the active family's DB
+- Legacy users are migrated automatically on first launch
+
+### Authentication (Optional)
+
+- **AWS Cognito** via `amazon-cognito-identity-js` (see [[ADR-010 AWS Cognito Authentication]])
+- Auth is optional — disabled when Cognito env vars are not set
+- Login page: sign in, create account, or continue without account
+- Tokens cached in registry DB for offline access (7-day grace period)
+- Route guards redirect unauthenticated users to `/login`
 
 ### Currency Handling
 

@@ -22,6 +22,8 @@ Each ADR follows this structure:
 | [[ADR-006 Pinia Composition API]] | Pinia Stores | Accepted | Composition API style stores for all entities |
 | [[ADR-007 Testing Strategy]] | Testing Strategy | Accepted | Vitest unit tests + Playwright E2E tests |
 | [[ADR-008 Internationalization]] | Internationalization | Accepted | MyMemory API with IndexedDB translation caching |
+| [[ADR-009 Per Family Database Architecture]] | Per-Family Database Architecture | Accepted | Separate IndexedDB per family for multi-tenancy |
+| [[ADR-010 AWS Cognito Authentication]] | AWS Cognito Authentication | Accepted | Optional Cognito auth with offline cached tokens |
 
 ---
 
