@@ -2,7 +2,7 @@
 
 ## High-Level Architecture
 
-GP Family Finance Planner is a **local-first, multi-tenant single-page application** (SPA) built with Vue 3. All data is stored client-side in IndexedDB with per-family database isolation, optional AWS Cognito authentication, and file-based sync for backup and multi-device use.
+GP Family Finance Planner is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[File-First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, optional AWS Cognito authentication, and automatic saving to the user's data file.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
@@ -42,11 +42,13 @@ GP Family Finance Planner is a **local-first, multi-tenant single-page applicati
 
 ## Data Flow
 
-1. **User actions** trigger Vue component methods
-2. Components call **Pinia store actions** (never IndexedDB directly)
-3. Stores call **IndexedDB repository** methods for persistence
-4. Stores hold reactive state for the UI layer
-5. If sync is enabled, data changes trigger **debounced saves** to local JSON file
+1. **App start**: encrypted data file loaded → IndexedDB cache populated → stores hydrated
+2. **User actions** trigger Vue component methods
+3. Components call **Pinia store actions** (never IndexedDB directly)
+4. Stores call **IndexedDB repository** methods for cache persistence
+5. Stores hold reactive state for the UI layer
+6. Data changes trigger **debounced auto-saves** to the encrypted data file
+7. **Sign-out**: IndexedDB cache deleted, all stores reset, file handle preserved
 
 ## Layer Responsibilities
 
@@ -162,13 +164,14 @@ FamilyMember (0..1) ───▶ (N) Goal
 - Exchange rates fetched from free API, cached in settings, refreshed every 24h
 - Multi-hop conversion supported (e.g., SGD→USD→EUR via base currencies)
 
-### Sync Model
+### File-First Data Model
 
-- **File-based sync** using the File System Access API (Chrome/Edge)
+- **Encrypted data file is the source of truth** — IndexedDB is a temporary cache (see [[File-First Architecture]], [[ADR-011 File First Architecture]])
 - File handle persisted in a separate IndexedDB database across sessions
-- Sync file format: versioned JSON with optional AES-GCM encryption
+- Data file format: versioned JSON with AES-GCM encryption (enabled by default)
 - **Full replace strategy**: file always wins on import (not merge-based)
-- Auto-sync uses debounced saves (2-second delay) after data changes
+- Auto-save always on — debounced saves (2-second delay) after data changes, no toggle
+- `deleteFamilyDatabase()` removes IndexedDB cache on sign-out; all stores call `resetState()`
 - Manual export/import fallback for browsers without File System Access API
 
 ### Recurring Transactions
@@ -188,4 +191,4 @@ FamilyMember (0..1) ───▶ (N) Goal
 
 ---
 
-Last updated: 2026-02-17
+Last updated: 2026-02-18

@@ -24,7 +24,8 @@ Each ADR follows this structure:
 | [[ADR-008 Internationalization]] | Internationalization | Accepted | MyMemory API with IndexedDB translation caching |
 | [[ADR-009 Per Family Database Architecture]] | Per-Family Database Architecture | Accepted | Separate IndexedDB per family for multi-tenancy |
 | [[ADR-010 AWS Cognito Authentication]] | AWS Cognito Authentication | Accepted | Optional Cognito auth with offline cached tokens |
+| [[ADR-011 File First Architecture]] | File-First Architecture | Accepted | Encrypted file as source of truth, IndexedDB as ephemeral cache |
 
 ---
 
-Last updated: 2026-02-17
+Last updated: 2026-02-18
