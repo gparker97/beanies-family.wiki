@@ -24,10 +24,28 @@ This model had several drawbacks:
 Shift from IndexedDB-primary to **file-primary** architecture:
 
 1. **The encrypted data file is the source of truth.** All data lives in a user-controlled file on their local filesystem.
-2. **IndexedDB is a temporary cache.** It's populated from the file on app start and deleted on sign-out.
-3. **Encryption is enabled by default.** New data files are encrypted with a user-chosen password.
-4. **Auto-sync is always on.** When a file is configured and accessible, changes save automatically.
-5. **Setup requires file creation.** New users must create (or load) a data file during onboarding.
+2. **IndexedDB is a temporary cache.** Populated from the file on app start, deleted on sign-out via `deleteFamilyDatabase()`.
+3. **Encryption is enabled by default.** New data files use AES-256-GCM encryption with a user-chosen password.
+4. **Auto-save is always on.** Changes save to the file automatically — no toggle, no manual sync.
+5. **Setup requires file creation.** New users must create or load a data file during onboarding (Setup Step 3).
+
+### Data Flow
+
+```
+App Start → Load from encrypted file → Populate IndexedDB cache → User works normally
+                                                                         ↓
+                                                              Auto-save to file on every change
+                                                                         ↓
+Sign Out → Delete IndexedDB cache → Reset all stores → File preserved for next session
+```
+
+| Event | What happens |
+|-------|-------------|
+| App start (file configured) | File handle restored → permission checked → file decrypted → IndexedDB populated |
+| App start (no file) | Redirect to setup wizard |
+| Data change | Auto-saved to file immediately |
+| Sign out | `deleteFamilyDatabase()` removes IndexedDB, all Pinia stores call `resetState()`, file handle preserved |
+| File permission denied | IndexedDB cache used as read-only fallback with warning banner |
 
 ### Key Changes
 
@@ -38,6 +56,18 @@ Shift from IndexedDB-primary to **file-primary** architecture:
 - Settings renames "File Sync" to "Family Data Options" and removes Sync Now, Disconnect, and Auto-sync toggle
 - SyncStatusIndicator uses "Saving..." / "Data saved to..." terminology instead of "Syncing..."
 - Sidebar footer shows encryption status indicator (lock icon)
+
+### Key Files
+
+| File | Role |
+|------|------|
+| `src/services/indexeddb/database.ts` | `deleteFamilyDatabase()` for sign-out cleanup |
+| `src/stores/syncStore.ts` | File handle management, auto-save, encryption state |
+| `src/App.vue` | `loadFamilyData()` — file-first load priority |
+| `src/pages/SetupPage.vue` | Step 3: "Secure Your Data" file creation |
+| `src/pages/SettingsPage.vue` | "Family Data Options" section |
+| `src/components/common/AppSidebar.vue` | Encryption status indicator (sidebar footer) |
+| `src/components/common/SyncStatusIndicator.vue` | "Saving..." / "Data saved to..." in header |
 
 ### Terminology
 
@@ -51,6 +81,13 @@ Shift from IndexedDB-primary to **file-primary** architecture:
 | Auto-sync toggle | _(removed — always on)_ |
 | Disconnect | _(removed from UI)_ |
 
+### Browser Support
+
+| Browser | Experience |
+|---------|-----------|
+| Chrome / Edge | Full auto-save via File System Access API |
+| Firefox / Safari | Manual download/upload fallback |
+
 ## Consequences
 
 ### Positive
@@ -58,7 +95,7 @@ Shift from IndexedDB-primary to **file-primary** architecture:
 - **Stronger security narrative:** Users understand their data is encrypted in a file they control
 - **Simpler UX:** Fewer toggles and settings to manage
 - **Clean sessions:** No stale data across sign-outs or family switches
-- **Cloud backup by composition:** Users can place their data file in Google Drive, Dropbox, etc.
+- **Cloud backup by composition:** Users can place their data file in Google Drive, Dropbox, OneDrive, or any synced folder — mentioned during setup and on the login page
 
 ### Negative
 
@@ -72,8 +109,9 @@ Existing users with IndexedDB data but no file configured will continue to work 
 
 ## Related
 
-- [[File-First Architecture]] — Detailed overview
-- [[ADR-002 File System Sync]] — File System Access API
+- [[Architecture]] — System overview
+- [[Security Model]] — Full security model and key management
+- [[ADR-002 File System Sync]] — File System Access API details
 - [[ADR-003 Encryption Web Crypto]] — Encryption implementation
 
 ---

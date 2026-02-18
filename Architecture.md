@@ -2,7 +2,7 @@
 
 ## High-Level Architecture
 
-GP Family Finance Planner is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[File-First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, optional AWS Cognito authentication, and automatic saving to the user's data file.
+GP Family Finance Planner is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[ADR-011 File First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, optional AWS Cognito authentication, and automatic saving to the user's data file.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
@@ -166,7 +166,7 @@ FamilyMember (0..1) ───▶ (N) Goal
 
 ### File-First Data Model
 
-- **Encrypted data file is the source of truth** — IndexedDB is a temporary cache (see [[File-First Architecture]], [[ADR-011 File First Architecture]])
+- **Encrypted data file is the source of truth** — IndexedDB is a temporary cache (see [[ADR-011 File First Architecture]])
 - File handle persisted in a separate IndexedDB database across sessions
 - Data file format: versioned JSON with AES-GCM encryption (enabled by default)
 - **Full replace strategy**: file always wins on import (not merge-based)

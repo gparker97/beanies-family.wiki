@@ -5,7 +5,7 @@
 
 ## Context
 
-When users sync their financial data via a file (which may be placed in a cloud folder), the data should be encrypted so that the cloud provider and anyone with file access cannot read it. Since the [[File-First Architecture]] makes the encrypted file the source of truth, encryption is now enabled by default.
+When users sync their financial data via a file (which may be placed in a cloud folder), the data should be encrypted so that the cloud provider and anyone with file access cannot read it. Since the [[ADR-011 File First Architecture]] makes the encrypted file the source of truth, encryption is now enabled by default.
 
 ## Decision
 
@@ -91,7 +91,7 @@ See [[Security Model]] for the full security model. Summary:
 ## Related
 
 - [[Security Model]] — Full security model documentation
-- [[File-First Architecture]] — Architecture overview
+- [[ADR-011 File First Architecture]] — Architecture overview
 - [[ADR-011 File First Architecture]] — File-first decision record
 
 ---

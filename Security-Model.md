@@ -184,7 +184,7 @@ Potential improvements:
 ## Related
 
 - [[ADR-003 Encryption Web Crypto]] — Encryption implementation and file format
-- [[File-First Architecture]] — Architecture overview
+- [[ADR-011 File First Architecture]] — Architecture overview
 - [[ADR-011 File First Architecture]] — File-first decision record
 - [[ADR-010 AWS Cognito Authentication]] — Authentication (separate from file encryption)
 
