@@ -5,6 +5,8 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 ## Quick Links
 
 - [[Architecture]] — System diagram, data flow, database schema, key patterns
+- [[Performance]] — Client-side performance thresholds, monitoring, and mitigation strategies
+- [[Security Model]] — Encryption, authentication, and data privacy
 - [[Architectural Decision Records]] — Index of all ADRs
 
 ## ADR Index
@@ -36,5 +38,5 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 
 ---
 
-Last updated: 2026-02-17
+Last updated: 2026-02-22
 
