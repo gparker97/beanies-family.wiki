@@ -2,7 +2,7 @@
 
 ## High-Level Architecture
 
-GP Family Finance Planner is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[ADR-011 File First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, optional AWS Cognito authentication, and automatic saving to the user's data file.
+Beanies Family is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[ADR-011 File First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, per-member local authentication, and automatic saving to the user's data file.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
@@ -16,28 +16,28 @@ GP Family Finance Planner is a **file-first, multi-tenant single-page applicatio
 │       ▼              │         │ │  global settings)  │  │ │
 │  ┌──────────┐        │         │ ├───────────────────┤  │ │
 │  │ Vue      │        │         │ │ Per-Family DB(s)   │  │ │
-│  │ Router   │        │         │ │ (accounts, txns,   │  │ │
-│  └──────────┘        │         │ │  assets, goals...) │  │ │
+│  │ Router   │        │         │ │ (members, accounts,│  │ │
+│  └──────────┘        │         │ │  txns, assets...)  │  │ │
 │                      │         │ └───────────────────┘  │ │
 │                      │         └───────────────────────┘ │
 │                      ▼                    │               │
 │              ┌──────────────┐    ┌────────▼─────────┐    │
 │              │ Auth Service │    │ Sync Service      │    │
-│              │ (Cognito SDK)│    │ (File System API) │    │
-│              └──────┬───────┘    └────────┬──────────┘   │
-│                     │                     │               │
-│                     │            ┌────────▼──────────┐   │
-│                     │            │ Encryption         │   │
-│                     │            │ (Web Crypto API)   │   │
-│                     │            └───────────────────┘   │
-└─────────────────────┼────────────────────┼───────────────┘
-                      │        ┌───────────┼───────────┐
-                      ▼        ▼           ▼           ▼
-               ┌──────────┐ ┌──────────┐ ┌─────────┐ ┌──────────┐
-               │ AWS      │ │ Local    │ │ Exchange │ │ MyMemory │
-               │ Cognito  │ │ .json    │ │ Rate API │ │ Translate│
-               │ (opt.)   │ │ File     │ │ (CDN)    │ │ API      │
-               └──────────┘ └──────────┘ └─────────┘ └──────────┘
+│              │ (PBKDF2      │    │ (File System API) │    │
+│              │  passwords)  │    └────────┬──────────┘   │
+│              └──────────────┘             │               │
+│                                 ┌────────▼──────────┐   │
+│                                 │ Encryption         │   │
+│                                 │ (Web Crypto API)   │   │
+│                                 └───────────────────┘   │
+└─────────────────────────────────────────┼───────────────┘
+                    ┌─────────────────────┼───────────┐
+                    ▼           ▼         ▼           ▼
+             ┌──────────┐ ┌──────────┐ ┌─────────┐ ┌──────────┐
+             │ DynamoDB  │ │ Local    │ │ Exchange │ │ MyMemory │
+             │ Registry  │ │ .json    │ │ Rate API │ │ Translate│
+             │ (Lambda)  │ │ File     │ │ (CDN)    │ │ API      │
+             └──────────┘ └──────────┘ └─────────┘ └──────────┘
 ```
 
 ## Data Flow
@@ -48,7 +48,7 @@ GP Family Finance Planner is a **file-first, multi-tenant single-page applicatio
 4. Stores call **IndexedDB repository** methods for cache persistence
 5. Stores hold reactive state for the UI layer
 6. Data changes trigger **debounced auto-saves** to the encrypted data file
-7. **Sign-out**: IndexedDB cache deleted, all stores reset, file handle preserved
+7. **Sign-out**: IndexedDB cache deleted (unless trusted device), all stores reset, file handle preserved
 
 ## Layer Responsibilities
 
@@ -69,13 +69,14 @@ GP Family Finance Planner is a **file-first, multi-tenant single-page applicatio
 ### Services (`src/services/`)
 
 - **indexeddb/**: Database initialization, registry DB, and entity-specific repositories (see [[ADR-001 Local First IndexedDB]], [[ADR-009 Per Family Database Architecture]])
-- **auth/**: AWS Cognito SDK wrapper, token caching, offline session management (see [[ADR-010 AWS Cognito Authentication]])
+- **auth/**: PBKDF2 password hashing and verification (see [[ADR-012 Local Password Authentication]])
 - **migration/**: Legacy single-DB to per-family DB migration (see [[ADR-009 Per Family Database Architecture]])
 - **sync/**: File System Access API integration, file handle persistence (see [[ADR-002 File System Sync]])
 - **crypto/**: AES-GCM encryption with PBKDF2 key derivation (see [[ADR-003 Encryption Web Crypto]])
 - **exchangeRate/**: Free currency API integration with fallback (see [[ADR-004 Multi Currency Support]])
 - **recurring/**: Recurring transaction processor, runs on app startup (see [[ADR-005 Recurring Transactions]])
 - **translation/**: MyMemory API integration for i18n (see [[ADR-008 Internationalization]])
+- **registry/**: DynamoDB family registry API client for magic link invites (see [[ADR-012 Local Password Authentication]])
 
 ### Composables (`src/composables/`)
 
@@ -86,6 +87,7 @@ GP Family Finance Planner is a **file-first, multi-tenant single-page applicatio
 ### UI Components (`src/components/ui/`)
 
 - Reusable base components: BaseButton, BaseCard, BaseInput, BaseModal, BaseSelect
+- BeanieIcon (custom SVG icon system), BeanieAvatar (member avatars)
 - Consistent styling via Tailwind CSS utility classes
 
 ## Database Schema
@@ -98,12 +100,11 @@ The app uses a **multi-database architecture** (see [[ADR-009 Per Family Databas
 | ------------------- | ----------- | ------------------------------------------ |
 | families            | id (UUID)   | Family entities (name, timestamps)         |
 | userFamilyMappings  | id (UUID)   | User-to-family links (email, role)         |
-| cachedSessions      | id (string) | Cached auth tokens for offline access      |
 | globalSettings      | id (string) | Device-level settings (theme, language)    |
 
 ### Per-Family Databases (`gp-family-finance-{familyId}`)
 
-Each family has its own database with the same schema (version 3):
+Each family has its own database with the same schema:
 
 | Object Store   | Key         | Indexes                            |
 | -------------- | ----------- | ---------------------------------- |
@@ -118,6 +119,20 @@ Each family has its own database with the same schema (version 3):
 | translations   | id (string) | by-language                        |
 
 A secondary database (`gp-finance-file-handles`, version 1) stores the File System Access API file handle for sync file persistence across browser sessions.
+
+### DynamoDB Family Registry (AWS)
+
+A serverless registry for cross-device family discovery during magic link invites:
+
+| Field        | Type   | Purpose                          |
+| ------------ | ------ | -------------------------------- |
+| `familyId`   | UUID   | Partition key                    |
+| `provider`   | string | Storage provider (`local`)       |
+| `displayPath`| string | Human-readable file name         |
+| `familyName` | string | Family display name              |
+| `updatedAt`  | ISO    | Last update timestamp            |
+
+Accessed via API Gateway + Lambda. Stores no financial data — only metadata for family discovery.
 
 ## Entity Relationships
 
@@ -148,12 +163,15 @@ FamilyMember (0..1) ───▶ (N) Goal
 - All repository code is unchanged — `getDatabase()` transparently returns the active family's DB
 - Legacy users are migrated automatically on first launch
 
-### Authentication (Optional)
+### Authentication
 
-- **AWS Cognito** via `amazon-cognito-identity-js` (see [[ADR-010 AWS Cognito Authentication]])
-- Auth is optional — disabled when Cognito env vars are not set
-- Login page: sign in, create account, or continue without account
-- Tokens cached in registry DB for offline access (7-day grace period)
+- **Per-member local passwords** hashed with PBKDF2 (SHA-256, 100k iterations) — see [[ADR-012 Local Password Authentication]]
+- Password hashes stored in the encrypted data file (no external auth provider)
+- Login page: select member → enter password
+- Create Pod flow: owner sets family name, their name, email, and password
+- Magic link invites: owner creates member profile → shares invite URL → member sets password on join
+- `lastLoginAt` tracked per member for activity visibility
+- Trusted device option preserves IndexedDB cache across sign-outs
 - Route guards redirect unauthenticated users to `/login`
 
 ### Currency Handling
@@ -171,7 +189,7 @@ FamilyMember (0..1) ───▶ (N) Goal
 - Data file format: versioned JSON with AES-GCM encryption (enabled by default)
 - **Full replace strategy**: file always wins on import (not merge-based)
 - Auto-save always on — debounced saves (2-second delay) after data changes, no toggle
-- `deleteFamilyDatabase()` removes IndexedDB cache on sign-out; all stores call `resetState()`
+- `deleteFamilyDatabase()` removes IndexedDB cache on sign-out (unless trusted device); all stores call `resetState()`
 - Manual export/import fallback for browsers without File System Access API
 
 ### Recurring Transactions
@@ -182,6 +200,23 @@ FamilyMember (0..1) ───▶ (N) Goal
 - Day-of-month capped to actual days in month (e.g., 31st → 28th in February)
 - Generated transactions are linked back via `recurringItemId`
 
+### Magic Link Invites
+
+- Owner creates member profile on the family page (`requiresPassword: true`)
+- Invite link format: `/join?fam={familyId}&p=local&ref={base64FileName}`
+- Owner copies link via per-member button or invite modal
+- Joining member opens link → loads shared data file → selects their name → sets password
+- Family registry (DynamoDB) provides file metadata for cross-device discovery
+- Fallback: manual family code entry for offline scenarios
+
+## Infrastructure
+
+| Component | Service | Purpose |
+|-----------|---------|---------|
+| Frontend hosting | S3 + CloudFront | Static SPA hosting with global CDN |
+| Family registry | API Gateway + Lambda + DynamoDB | Family metadata for magic link invites |
+| CI/CD | GitHub Actions | Lint, type-check, test, deploy on `workflow_dispatch` |
+
 ## Testing
 
 - **Unit tests**: Vitest with happy-dom, files co-located as `*.test.ts` (see [[ADR-007 Testing Strategy]])
@@ -191,4 +226,5 @@ FamilyMember (0..1) ───▶ (N) Goal
 
 ---
 
-Last updated: 2026-02-18
+Last updated: 2026-02-24
+

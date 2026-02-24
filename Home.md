@@ -1,6 +1,6 @@
-# GP Family Finance Planner
+# Beanies Family
 
-A local-first, PWA-enabled family financial planning application built with Vue 3, TypeScript, and IndexedDB.
+A local-first, PWA-enabled family financial planning application built with Vue 3, TypeScript, and IndexedDB. Live at [beanies.family](https://beanies.family).
 
 ## Quick Links
 
@@ -22,12 +22,14 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 | [[ADR-007 Testing Strategy]] | Two-tier testing (Vitest + Playwright) | Accepted |
 | [[ADR-008 Internationalization]] | Dynamic translation with MyMemory API | Accepted |
 | [[ADR-009 Per Family Database Architecture]] | Per-family IndexedDB databases for multi-tenancy | Accepted |
-| [[ADR-010 AWS Cognito Authentication]] | Optional AWS Cognito auth with offline support | Accepted |
+| [[ADR-010 AWS Cognito Authentication]] | AWS Cognito auth (optional, offline support) | Superseded by ADR-012 |
+| [[ADR-011 File First Architecture]] | Encrypted file as source of truth | Accepted |
+| [[ADR-012 Local Password Authentication]] | Per-member PBKDF2 passwords with magic link invites | Accepted |
 
 ## Tech Stack
 
 - **Framework**: Vue 3.5+ (Composition API)
-- **Build Tool**: Vite 6.0+
+- **Build Tool**: Vite 7.x
 - **Language**: TypeScript 5.6+
 - **State Management**: Pinia
 - **Styling**: Tailwind CSS 4.0
@@ -35,8 +37,10 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 - **Storage**: IndexedDB (via idb)
 - **Encryption**: Web Crypto API
 - **Testing**: Vitest (unit) + Playwright (E2E)
+- **Hosting**: AWS (S3 + CloudFront)
+- **Backend**: AWS Lambda + DynamoDB (family registry API)
 
 ---
 
-Last updated: 2026-02-22
+Last updated: 2026-02-24
 

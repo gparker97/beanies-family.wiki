@@ -1,6 +1,6 @@
 # Architectural Decision Records
 
-This page indexes all ADRs for the GP Family Finance Planner project. Each ADR documents a significant architectural decision, its context, and consequences.
+This page indexes all ADRs for the Beanies Family project. Each ADR documents a significant architectural decision, its context, and consequences.
 
 ## ADR Format
 
@@ -23,9 +23,10 @@ Each ADR follows this structure:
 | [[ADR-007 Testing Strategy]] | Testing Strategy | Accepted | Vitest unit tests + Playwright E2E tests |
 | [[ADR-008 Internationalization]] | Internationalization | Accepted | MyMemory API with IndexedDB translation caching |
 | [[ADR-009 Per Family Database Architecture]] | Per-Family Database Architecture | Accepted | Separate IndexedDB per family for multi-tenancy |
-| [[ADR-010 AWS Cognito Authentication]] | AWS Cognito Authentication | Accepted | Optional Cognito auth with offline cached tokens |
+| [[ADR-010 AWS Cognito Authentication]] | AWS Cognito Authentication | **Superseded** by [[ADR-012 Local Password Authentication]] | Originally optional Cognito auth — replaced by local password system |
 | [[ADR-011 File First Architecture]] | File-First Architecture | Accepted | Encrypted file as source of truth, IndexedDB as ephemeral cache |
+| [[ADR-012 Local Password Authentication]] | Local Password Authentication | Accepted | Per-member PBKDF2 passwords, magic link invites, DynamoDB family registry |
 
 ---
 
-Last updated: 2026-02-18
+Last updated: 2026-02-24
