@@ -1,6 +1,6 @@
 # Beanies Family
 
-A local-first, PWA-enabled family financial planning application built with Vue 3, TypeScript, and IndexedDB. Live at [beanies.family](https://beanies.family).
+A local-first, PWA-enabled family planning and financial application built with Vue 3, TypeScript, and IndexedDB. Live at [beanies.family](https://beanies.family).
 
 ## Quick Links
 
@@ -8,6 +8,18 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 - [[Performance]] — Client-side performance thresholds, monitoring, and mitigation strategies
 - [[Security Model]] — Encryption, authentication, and data privacy
 - [[Architectural Decision Records]] — Index of all ADRs
+
+## Navigation Structure (v7)
+
+The app sidebar uses two collapsible accordion sections:
+
+| Section | Items |
+|---------|-------|
+| **The Piggy Bank 🐷** (Finance) | Overview, Accounts, Budgets, Transactions |
+| **The Treehouse 🌳** (Family) | Family Nook 🏡, Family Planner 📅, Family To-Do ✅, Family Hub 👨‍👩‍👦 |
+| **Settings** | Pinned at bottom |
+
+The **Family Nook** is the home screen after login (family-first overview). The finance dashboard lives under The Piggy Bank as "Overview".
 
 ## ADR Index
 
@@ -42,5 +54,5 @@ A local-first, PWA-enabled family financial planning application built with Vue 
 
 ---
 
-Last updated: 2026-02-24
+Last updated: 2026-02-25
 

@@ -58,6 +58,7 @@ Beanies Family is a **file-first, multi-tenant single-page application** (SPA) b
 - Consume Pinia stores for state and actions
 - Handle user interactions and form submissions
 - All routes lazy-loaded for code splitting
+- **v7 navigation:** Sidebar uses two collapsible accordion sections — The Piggy Bank 🐷 (finance: Overview, Accounts, Budgets, Transactions) and The Treehouse 🌳 (family: Family Nook, Family Planner, Family To-Do, Family Hub). Settings pinned at bottom
 
 ### Stores (`src/stores/`)
 
@@ -226,5 +227,5 @@ FamilyMember (0..1) ───▶ (N) Goal
 
 ---
 
-Last updated: 2026-02-24
+Last updated: 2026-02-25
 
