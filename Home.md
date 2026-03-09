@@ -7,6 +7,7 @@ A local-first, PWA-enabled family planning and financial application built with 
 - [[Architecture]] — System diagram, data flow, database schema, key patterns
 - [[Performance]] — Client-side performance thresholds, monitoring, and mitigation strategies
 - [[Security Model]] — Encryption, authentication, and data privacy
+- [[Invite Gate]] — How to create and manage beta invite tokens
 - [[Architectural Decision Records]] — Index of all ADRs
 
 ## Navigation Structure (v7)
