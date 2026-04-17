@@ -9,6 +9,7 @@ A local-first, PWA-enabled family planning and financial application built with 
 - [[Security Model]] — Encryption, authentication, and data privacy
 - [[Invite Gate]] — How to create and manage beta invite tokens
 - [[Architectural Decision Records]] — Index of all ADRs
+- The app follows the **MVO (Model/View/Orchestrator)** pattern — see [[Architecture]]
 
 ## Navigation Structure (v7)
 

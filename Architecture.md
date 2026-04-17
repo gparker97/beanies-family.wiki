@@ -4,6 +4,16 @@
 
 Beanies Family is a **file-first, multi-tenant single-page application** (SPA) built with Vue 3. An encrypted local file is the source of truth for all data (see [[ADR-011 File First Architecture]]). IndexedDB serves as a temporary in-session cache, deleted on sign-out. The app supports per-family database isolation, per-member local authentication, and automatic saving to the user's data file.
 
+### Architecture Pattern: MVO (Model / View / Orchestrator)
+
+beanies.family follows the **MVO (Model/View/Orchestrator)** pattern rather than traditional MVC. In MVC, a controller acts as a thin relay between model and view. In MVO, the orchestrator layer manages complex multi-step workflows — coordinating CRDT operations, encryption, file persistence, sync, and UI state transitions with error handling, retry logic, and conflict resolution. Vue's reactivity system means views subscribe directly to reactive store state instead of waiting for a controller to push updates, making the "controller" concept a poor fit for what the stores actually do.
+
+| Layer | Role | Maps to |
+|-------|------|---------|
+| **Model** | Source of truth + reactive projection | Automerge CRDT document (durable state) + Pinia stores (reactive in-memory projection) |
+| **View** | Presentation + interaction | Vue 3 components — bind reactively to store state, emit events, never talk to the data layer directly |
+| **Orchestrator** | Workflow coordination | Pinia store actions + composables — coordinate multi-step async workflows across subsystems (CRDT, encryption, sync, persistence, UI state) |
+
 ```
 ┌───────────────────────────────────────────────────────────┐
 │                        Browser                            │
